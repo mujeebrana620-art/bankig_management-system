@@ -1,0 +1,6 @@
+{
+  "name": "Banking Management System",
+  "description": "University of Engineering and Technology academic Banking Management System powered by the original Python banking logic and persistent PostgreSQL storage.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
