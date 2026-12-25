@@ -1,15 +1,22 @@
 import { execFile } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const PYTHON_ENGINE_PATH = path.resolve(process.cwd(), 'python', 'banking_engine.py');
+const currentDir = path.dirname(fileURLToPath(import.meta.url));
 
-export interface PythonResult<T = Record<string, unknown>> {
-  ok: boolean;
-  error?: string;
-  field?: string;
-  message?: string;
-  [key: string]: unknown;
-  data?: T;
+function resolvePythonEnginePath(): string {
+  const candidates = [
+    path.resolve(process.cwd(), 'python', 'banking_engine.py'),
+    path.resolve(currentDir, 'python', 'banking_engine.py'),
+    path.resolve(currentDir, '..', '..', 'python', 'banking_engine.py'),
+  ];
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  return candidates[0]!;
 }
 
 /**
@@ -21,10 +28,12 @@ export function runPythonEngine<T extends Record<string, unknown> = Record<strin
   action: string,
   payload: Record<string, unknown> = {},
 ): Promise<T & { ok: boolean; error?: string; field?: string; message?: string }> {
+  const enginePath = resolvePythonEnginePath();
+
   return new Promise((resolve, reject) => {
     const child = execFile(
       'python3',
-      [PYTHON_ENGINE_PATH],
+      [enginePath],
       { timeout: 5000, maxBuffer: 5 * 1024 * 1024 },
       (error, stdout, stderr) => {
         if (error) {

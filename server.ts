@@ -1025,17 +1025,33 @@ app.post('/api/admin/apply-interest', requireAdminSession, async (_req, res) => 
 });
 
 // ---------------------------------------------------------------------------
-// Unknown API route fallback
+// Unknown API route & JSON error handler
 // ---------------------------------------------------------------------------
 app.use('/api/*', (_req, res) => {
   res.status(404).json({ error: 'API endpoint not found.' });
+});
+
+app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
+  if (res.headersSent) {
+    next(err);
+    return;
+  }
+  console.error('Unhandled request error:', err);
+  if (req.path.startsWith('/api/')) {
+    res.status(500).json({ error: 'Server could not process the request. Please try again.' });
+    return;
+  }
+  next(err);
 });
 
 // ---------------------------------------------------------------------------
 // Vite Dev Middleware or Static Production Serving
 // ---------------------------------------------------------------------------
 async function startServer() {
-  if (process.env['NODE_ENV'] !== 'production') {
+  const isCompiledBundle = path.basename(process.argv[1] ?? '') === 'server.js';
+  const useProductionAssets = process.env['NODE_ENV'] === 'production' || isCompiledBundle;
+
+  if (!useProductionAssets) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
